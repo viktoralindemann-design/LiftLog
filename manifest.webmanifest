@@ -1,0 +1,14 @@
+{
+    "name": "LiftLog – Gym workout tracker",
+    "short_name": "LiftLog",
+    "description": "Log your sets, remember your weights and track your progress.",
+    "start_url": ".",
+    "scope": ".",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#0e1013",
+    "theme_color": "#0e1013",
+    "icons": [
+        { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    ]
+}
