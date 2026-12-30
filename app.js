@@ -104,6 +104,8 @@ function save() {
 
 const ui = {
     tab: 'workout',
+    year: new Date().getFullYear(),
+    yearScroll: null, // horizontal scroll of the year overview (null = jump to current week)
     progress: { ex: null, metric: 'weight', range: 'All' },
 };
 let editor = null; // { wid, layer } while a past workout is open for editing
@@ -264,6 +266,13 @@ function renderView() {
     const views = { workout: viewWorkout, history: viewHistory, progress: viewProgress, settings: viewSettings };
     v.innerHTML = views[ui.tab]();
     v.scrollTop = y;
+    const ys = $('#yearscroll');
+    if (ys) {
+        // keep the user's horizontal position; first time, bring the current week into view
+        ys.scrollLeft = ui.yearScroll != null
+            ? ui.yearScroll
+            : Math.max(0, (+ys.dataset.todayCol) * YEAR_COL - ys.clientWidth / 2);
+    }
 }
 
 function renderAll() {
@@ -357,6 +366,75 @@ function histCard(w) {
     </button>`;
 }
 
+/* Year overview: one column per week (Mon–Sun rows), green = went to the gym */
+const YEAR_COL = 26; // cell width + gap in px; keep in sync with .yd in styles.css
+const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function gymDays() {
+    const map = {};
+    for (const w of state.workouts) {
+        if (!workoutSets(w)) continue;
+        const k = ymd(w.start);
+        (map[k] = map[k] || []).push(w.id);
+    }
+    return map;
+}
+
+function yearOverview() {
+    const year = ui.year;
+    const days = gymDays();
+    const todayKey = ymd(Date.now());
+    const thisYear = new Date().getFullYear();
+    const firstYear = state.workouts.reduce((m, w) => Math.min(m, new Date(w.start).getFullYear()), thisYear);
+    const offset = (new Date(year, 0, 1).getDay() + 6) % 7; // Monday = 0
+    const total = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0 ? 366 : 365;
+    const cols = Math.ceil((offset + total) / 7);
+    const now = new Date();
+    const todayIdx = Math.round((Date.UTC(year, now.getMonth(), now.getDate()) - Date.UTC(year, 0, 1)) / 864e5);
+    const todayCol = year === thisYear ? Math.floor((offset + todayIdx) / 7) : 0;
+
+    let cells = '';
+    let months = '';
+    let trained = 0;
+    const activeWeeks = new Set();
+    for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < 7; r++) {
+            const idx = c * 7 + r - offset;
+            if (idx < 0 || idx >= total) { cells += '<span class="yd empty"></span>'; continue; }
+            const d = new Date(year, 0, 1 + idx);
+            const key = ymd(d);
+            const on = !!days[key];
+            const future = key > todayKey;
+            if (d.getDate() === 1) months += `<span style="left:${c * YEAR_COL}px">${MONTH_NAMES[d.getMonth()]}</span>`;
+            if (on) { trained++; activeWeeks.add(c); }
+            const label = `${DAY_NAMES[r]} ${d.getDate()} ${MONTH_NAMES[d.getMonth()]}${on ? ', gym day' : future ? '' : ', rest day'}`;
+            cells += `<button class="yd ${on ? 'on' : future ? 'future' : 'off'} ${key === todayKey ? 'today' : ''}" data-action="year-day" data-day="${key}" aria-label="${label}" ${future ? 'disabled' : ''}></button>`;
+        }
+    }
+    const weeksElapsed = year < thisYear ? cols : year === thisYear ? todayCol + 1 : 0;
+    const avg = weeksElapsed ? (trained / weeksElapsed).toFixed(1) : '0.0';
+
+    return `<section class="card year">
+        <div class="year-head">
+            <button class="icon-btn" data-action="year-prev" aria-label="Previous year" ${year <= firstYear ? 'disabled' : ''}>‹</button>
+            <h3>${year}</h3>
+            <button class="icon-btn" data-action="year-next" aria-label="Next year" ${year >= thisYear ? 'disabled' : ''}>›</button>
+        </div>
+        <div class="year-body">
+            <div class="year-days" aria-hidden="true">${DAY_NAMES.map((n) => `<span>${n}</span>`).join('')}</div>
+            <div class="year-scroll" id="yearscroll" data-today-col="${todayCol}">
+                <div class="year-inner">
+                    <div class="year-months" aria-hidden="true">${months}</div>
+                    <div class="year-grid" role="group" aria-label="Gym days in ${year}">${cells}</div>
+                </div>
+            </div>
+        </div>
+        <div class="year-meta"><span><b>${trained}</b> gym day${trained === 1 ? '' : 's'}</span><span><b>${activeWeeks.size}</b> active week${activeWeeks.size === 1 ? '' : 's'}</span><span><b>${avg}</b> / week</span></div>
+        <div class="year-legend"><span><i class="yd on"></i>Gym day</span><span><i class="yd off"></i>Rest day</span></div>
+    </section>`;
+}
+
 function viewHistory() {
     const list = sortedWorkouts();
     const now = new Date();
@@ -370,6 +448,7 @@ function viewHistory() {
             <div class="tile"><b>${inMonth}</b><span>This month</span></div>
             <div class="tile"><b>${list.length}</b><span>All time</span></div>
         </div>
+        ${yearOverview()}
         ${list.length ? list.map(histCard).join('') : '<div class="card center muted pad">No workouts yet.<br>Finish a workout and it shows up here.</div>'}
         <button class="btn btn-block" data-action="log-past">+ Log a past workout</button>
     </div>`;
@@ -524,6 +603,8 @@ function chartPointer(e) {
     }
     if (best) selectChartPoint(best);
 }
+// remember the year overview's horizontal scroll (scroll events don't bubble, so listen in the capture phase)
+document.addEventListener('scroll', (e) => { if (e.target && e.target.id === 'yearscroll') ui.yearScroll = e.target.scrollLeft; }, true);
 document.addEventListener('pointerdown', chartPointer);
 document.addEventListener('pointermove', chartPointer);
 
@@ -1017,6 +1098,14 @@ const actions = {
     },
     'timer-settings'() { openTimerSheet(); },
     'open-workout'(el) { openEditor(el.dataset.id); },
+    'year-prev'() { ui.year -= 1; ui.yearScroll = null; renderView(); },
+    'year-next'() { ui.year += 1; ui.yearScroll = null; renderView(); },
+    'year-day'(el) {
+        const ids = gymDays()[el.dataset.day];
+        if (ids) { openEditor(ids[ids.length - 1]); return; }
+        const [y, m, d] = el.dataset.day.split('-').map(Number);
+        toast(`${fmtDay(new Date(y, m - 1, d).getTime(), true)} · rest day`);
+    },
     'log-past'() {
         const w = { id: uid(), start: Date.now(), end: null, entries: [] };
         w.end = w.start;
