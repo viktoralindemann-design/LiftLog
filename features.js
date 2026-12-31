@@ -19,51 +19,19 @@ const ACCENTS = {
     pink: ['#ff6fae', '#210510'],
     purple: ['#b18cff', '#10061f'],
     gold: ['#ffd23d', '#1c1502'],
-    christmas: ['#ff5a5f', '#240406'], // a whole theme: see .theme-christmas in styles.css
 };
 
 const PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] };
 const BARS = { kg: [20, 15, 10, 0], lb: [45, 35, 15, 0] };
 
-function applyTheme() {
-    const [main, ink] = ACCENTS[state.settings.accent] || ACCENTS.lime;
-    const root = document.documentElement.style;
-    root.setProperty('--accent', main);
-    root.setProperty('--accent-ink', ink);
-    root.setProperty('--accent-soft', main + '22');
-    root.setProperty('--accent-line', main + '55');
-    const xmas = state.settings.accent === 'christmas';
-    document.documentElement.classList.toggle('theme-christmas', xmas);
-    document.querySelector('meta[name="theme-color"]').content = xmas ? '#0a1710' : '#0e1013';
-    syncSnow(xmas);
-}
-
-/* Falling snow for the Christmas theme (hidden by CSS if the phone asks for reduced motion) */
-function syncSnow(on) {
-    let box = document.getElementById('snow');
-    if (!on) { if (box) box.remove(); return; }
-    if (box) return;
-    box = document.createElement('div');
-    box.id = 'snow';
-    box.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 36; i++) {
-        const flake = document.createElement('i');
-        const size = 3 + Math.random() * 4;
-        const time = 8 + Math.random() * 9;
-        flake.style.cssText = `left:${Math.random() * 100}%;width:${size}px;height:${size}px;opacity:${0.25 + Math.random() * 0.45};animation-duration:${time}s;animation-delay:-${Math.random() * time}s;--dx:${Math.random() * 80 - 40}px`;
-        box.appendChild(flake);
-    }
-    document.body.appendChild(box);
-}
 
 /* ---------- Celebrations ---------- */
 function confetti(count = 70) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = document.createElement('div');
     box.className = 'confetti';
-    const colors = state.settings.accent === 'christmas'
-        ? ['#ff5a5f', '#2fb563', '#ffd23d', '#fff']
-        : ['var(--accent)', '#ffd23d', '#5ab4ff', '#ff6fae', '#fff'];
+    const theme = currentTheme();
+    const colors = theme ? theme.confetti : ['var(--accent)', '#ffd23d', '#5ab4ff', '#ff6fae', '#fff'];
     for (let i = 0; i < count; i++) {
         const p = document.createElement('i');
         p.style.left = Math.random() * 100 + '%';

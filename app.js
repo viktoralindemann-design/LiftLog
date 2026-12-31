@@ -6,7 +6,7 @@
    ===================================================================== */
 
 /* ---------- Constants ---------- */
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.7';
 const STORAGE_KEY = 'liftlog.v1';
 const UNREADABLE_KEY = STORAGE_KEY + '.unreadable';
 const KG_PER_LB = 0.45359237;
@@ -777,7 +777,7 @@ function viewSettings() {
             ${segmented('set-unit', [['kg', 'kg'], ['lb', 'lb']], s.unit)}
         </section>
         <section class="card"><h3>Color</h3>
-            <div class="swatches">${Object.entries(ACCENTS).map(([k, [c]]) => `<button class="swatch swatch-${k} ${k === s.accent ? 'on' : ''}" style="background:${c}" data-action="set-accent" data-value="${k}" aria-label="${k}" aria-pressed="${k === s.accent}">${k === 'christmas' ? '🎄' : ''}</button>`).join('')}</div>
+            <div class="swatches">${Object.entries(ACCENTS).map(([k, [c]]) => `<button class="swatch ${k === s.accent ? 'on' : ''}" style="background:${c}" data-action="set-accent" data-value="${k}" aria-label="${k}" aria-pressed="${k === s.accent}"></button>`).join('')}${themeSwatches()}</div>
         </section>
         <section class="card"><h3>Suggest more weight after</h3>
             ${segmented('set-reps', [5, 8, 10, 12, 15].map((n) => [n, n + ' reps']), s.repTarget)}
@@ -898,13 +898,15 @@ function ensureAudio() {
 function beep() {
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
-    [[0, 880], [0.22, 1175]].forEach(([d, f]) => {
+    const { wave, notes } = currentTheme()?.sound || { wave: 'sine', notes: [[0, 880], [0.22, 1175]] };
+    const volume = wave === 'square' || wave === 'sawtooth' ? 0.14 : 0.35; // harsh waves sound much louder
+    notes.forEach(([d, f]) => {
         const o = audioCtx.createOscillator();
         const g = audioCtx.createGain();
-        o.type = 'sine';
+        o.type = wave;
         o.frequency.value = f;
         g.gain.setValueAtTime(0.0001, now + d);
-        g.gain.exponentialRampToValueAtTime(0.35, now + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(volume, now + d + 0.02);
         g.gain.exponentialRampToValueAtTime(0.0001, now + d + 0.18);
         o.connect(g).connect(audioCtx.destination);
         o.start(now + d);
@@ -1290,6 +1292,7 @@ const actions = {
                     if (state.settings.vibrate && navigator.vibrate) navigator.vibrate([60, 60, 60]);
                 }
                 if (state.settings.autoStart) startTimer(c.entry.ex);
+                themePop(el.getBoundingClientRect());
             }
         } else {
             s.done = false;
