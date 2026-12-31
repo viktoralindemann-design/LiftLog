@@ -78,7 +78,10 @@ function checkAdvancements({ quiet = false, banner = true } = {}) {
     }
     save();
     if (!quiet && banner && fresh.length) {
-        bannerQueue.push(...fresh);
+        // one workout can unlock many at once: show the best three and count the rest
+        const best = [...fresh].sort((a, b) => TIERS[b.tier] - TIERS[a.tier]);
+        bannerQueue.push(...best.slice(0, 3));
+        if (best.length > 3) bannerQueue.push({ icon: '🎉', name: `And ${best.length - 3} more` });
         showNextBanner();
     }
     return fresh;
@@ -87,8 +90,41 @@ function checkAdvancements({ quiet = false, banner = true } = {}) {
 /* ---------- Advancements tab ---------- */
 let awardsCache = null;
 
-const advValue = (a, v) => (a.kg ? Math.floor(toDisp(v)).toLocaleString() : Math.floor(v).toLocaleString());
+const advValue = (a, v) => (a.ratio ? String(Math.floor(v * 100) / 100) : Math.floor(a.kg ? toDisp(v) : v).toLocaleString());
 const advDesc = (a) => (a.kg ? a.desc.replace(/\d[\d,]*/, (m) => Math.round(toDisp(+m.replace(/,/g, ''))).toLocaleString() + ' ' + unit()) : a.desc);
+const tierName = (tier) => tier[0].toUpperCase() + tier.slice(1);
+const advProgress = (a) => `<span class="bar thin"><i style="width:${((a.value / a.target) * 100).toFixed(1)}%"></i></span><span class="adv-count">${advValue(a, a.value)} / ${advValue(a, a.target)}</span>`;
+
+/** One advancement. Secret ones keep quiet until they are earned. */
+function advCard(a) {
+    const hidden = a.secret && !a.unlocked;
+    return `<div class="adv ${a.unlocked ? 'on ' + a.tier : ''}">
+        <span class="adv-ico">${hidden ? '❓' : a.icon}</span>
+        <span class="adv-main">
+            <span class="adv-name">${hidden ? 'Secret' : esc(a.name)}</span>
+            <span class="adv-desc">${hidden ? 'Keep training to find out' : esc(advDesc(a))}</span>
+            ${a.unlocked
+                ? `<span class="adv-done">✓ ${tierName(a.tier)}${state.seen[a.id] ? ' · ' + esc(fmtDay(state.seen[a.id])) : ''}</span>`
+                : hidden || a.target === 1 ? '' : advProgress(a)}
+        </span>
+    </div>`;
+}
+
+/** A whole ladder in one card: the medals so far and what comes next. */
+function familyCard(f) {
+    const done = f.items.filter((a) => a.unlocked);
+    const top = done[done.length - 1];
+    const next = f.items.find((a) => !a.unlocked);
+    return `<button class="adv fam ${top ? 'on ' + top.tier : ''}" data-action="adv-family" data-key="${f.key}">
+        <span class="adv-ico">${f.icon}</span>
+        <span class="adv-main">
+            <span class="fam-top"><span class="adv-name">${esc(f.title)}</span><span class="muted small">${done.length}/${f.items.length}</span></span>
+            <span class="adv-desc">${next ? `Next: ${esc(next.name)} · ${esc(advDesc(next))}` : `All done: ${esc(top.name)} 🏁`}</span>
+            ${next ? advProgress(next) : ''}
+            <span class="pips" aria-hidden="true">${f.items.map((a) => `<i class="${a.unlocked ? a.tier : ''}"></i>`).join('')}</span>
+        </span>
+    </button>`;
+}
 
 function levelCard(res, compact) {
     return `<${compact ? 'button data-action="tab" data-tab="awards"' : 'div'} class="card level${compact ? ' compact' : ''}">
@@ -104,31 +140,39 @@ function levelCard(res, compact) {
 function viewAwards() {
     const res = evaluateAdvancements(state);
     awardsCache = res;
-    const groups = [...new Set(res.list.map((a) => a.group))];
-    const next = res.list
-        .filter((a) => !a.unlocked && a.value > 0)
+    const cat = CATEGORIES.includes(ui.awardCat) ? ui.awardCat : CATEGORIES[0];
+    const medals = Object.keys(TIERS).map((t) => `<span class="medal ${t}"><b>${res.list.filter((a) => a.unlocked && a.tier === t).length}</b><small>${tierName(t)}</small></span>`).join('');
+    const next = res.families
+        .map((f) => f.items.find((a) => !a.unlocked))
+        .filter((a) => a && !a.secret && a.value > 0)
         .sort((a, b) => b.value / b.target - a.value / a.target)
         .slice(0, 3);
-
-    const card = (a) => `<div class="adv ${a.unlocked ? 'on ' + a.tier : ''}">
-        <span class="adv-ico">${a.icon}</span>
-        <span class="adv-main">
-            <span class="adv-name">${esc(a.name)}</span>
-            <span class="adv-desc">${esc(advDesc(a))}</span>
-            ${a.unlocked
-                ? `<span class="adv-done">✓ Earned${state.seen[a.id] ? ' ' + esc(fmtDay(state.seen[a.id])) : ''}</span>`
-                : `<span class="bar thin"><i style="width:${((a.value / a.target) * 100).toFixed(1)}%"></i></span><span class="adv-count">${advValue(a, a.value)} / ${advValue(a, a.target)}</span>`}
-        </span>
-    </div>`;
+    const recent = res.list
+        .filter((a) => a.unlocked && state.seen[a.id])
+        .sort((a, b) => state.seen[b.id] - state.seen[a.id])
+        .slice(0, 3);
+    const chips = CATEGORIES.map((g) => {
+        const items = res.list.filter((a) => a.group === g);
+        return `<button class="chip sub ${g === cat ? 'on' : ''}" data-action="adv-cat" data-value="${g}" aria-pressed="${g === cat}">${g} ${items.filter((a) => a.unlocked).length}/${items.length}</button>`;
+    }).join('');
 
     return `<div class="stack">
         ${levelCard(res, false)}
-        ${next.length ? '<div class="section-title">Almost there</div>' + next.map(card).join('') : ''}
-        ${groups.map((g) => {
-            const items = res.list.filter((a) => a.group === g);
-            return `<div class="section-title">${g} · ${items.filter((a) => a.unlocked).length}/${items.length}</div>${items.map(card).join('')}`;
-        }).join('')}
+        <div class="card medals">${medals}</div>
+        ${next.length ? '<div class="section-title">Almost there</div>' + next.map(advCard).join('') : ''}
+        ${recent.length ? '<div class="section-title">Latest earned</div>' + recent.map(advCard).join('') : ''}
+        <div class="section-title">All advancements</div>
+        <div class="chips wrap">${chips}</div>
+        ${res.families.filter((f) => f.group === cat).map((f) => (f.items.length > 1 ? familyCard(f) : advCard(f.items[0]))).join('')}
     </div>`;
+}
+
+function openFamily(key) {
+    const f = evaluateAdvancements(state).families.find((x) => x.key === key);
+    if (!f) return;
+    const L = openLayer({ title: `${f.icon} ${f.title}`, tall: true });
+    L.body.classList.add('stack');
+    L.body.innerHTML = f.items.map(advCard).join('');
 }
 
 /* ---------- Weekly goal ---------- */
@@ -143,7 +187,8 @@ function weekCard() {
     const today = ymd(Date.now());
     const dots = DAY_NAMES.map((n, i) => {
         const key = ymd(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i));
-        return `<span class="wd ${dayKeys.has(key) ? 'on' : ''} ${key === today ? 'today' : ''}">${n[0]}</span>`;
+        const planned = key >= today && planRoutine(state.plan[i]) ? 'planned' : '';
+        return `<span class="wd ${dayKeys.has(key) ? 'on' : ''} ${key === today ? 'today' : ''} ${planned}">${n[0]}</span>`;
     }).join('');
     const C = 2 * Math.PI * 26;
     const pct = Math.min(1, done / goal);
@@ -409,7 +454,7 @@ function showSummary(w, fresh) {
             <div class="tile"><b>${prs.length}</b><span>Personal records</span></div>
         </div>
         ${prs.length ? `<div class="card"><h3>New records</h3>${prs.map((p) => `<div class="sess"><span>🏆 ${esc(p)}</span></div>`).join('')}</div>` : ''}
-        ${fresh.length ? `<div class="card"><h3>Advancements made</h3>${fresh.map((a) => `<div class="sess"><span>${a.icon} <strong>${esc(a.name)}</strong><div class="muted small">${esc(advDesc(a))}</div></span></div>`).join('')}</div>` : ''}
+        ${fresh.length ? `<div class="card"><h3>Advancements made</h3>${[...fresh].sort((a, b) => TIERS[b.tier] - TIERS[a.tier]).slice(0, 6).map((a) => `<div class="sess"><span>${a.icon} <strong>${esc(a.name)}</strong><div class="muted small">${esc(advDesc(a))}</div></span></div>`).join('')}${fresh.length > 6 ? `<p class="muted small center">…and ${fresh.length - 6} more in Awards</p>` : ''}</div>` : ''}
         ${levelCard(res, false)}
         <button class="btn btn-block" data-do="routine">📋 Save as routine</button>
         ${navigator.share ? '<button class="btn btn-block" data-do="share">📤 Share</button>' : ''}`;
@@ -605,6 +650,127 @@ async function askToStart(template, title) {
     startWorkout(template);
 }
 
+/* ---------- Weekly plan ---------- */
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const planDay = (t) => (new Date(t).getDay() + 6) % 7; // Monday = 0
+
+/** What a plan entry ('r:<routine id>' or 's:<starter number>') stands for; null = rest day. */
+function planRoutine(ref) {
+    if (!ref) return null;
+    if (ref.startsWith('r:')) {
+        const r = state.routines.find((x) => x.id === ref.slice(2));
+        return r ? { name: r.name, ids: r.ex.filter((id) => exById(id)) } : null;
+    }
+    const r = STARTER_ROUTINES[+ref.slice(2)];
+    return r ? { name: r.name, ids: starterIds(r) } : null;
+}
+
+/* Today's part of the plan, on the start screen */
+function planCard() {
+    if (!state.plan.some(planRoutine)) return '<button class="btn btn-block" data-action="edit-plan">📅 Set up a weekly plan</button>';
+    const now = Date.now();
+    const today = planDay(now);
+    const routine = planRoutine(state.plan[today]);
+    const away = breakOn(ymd(now));
+    const trained = state.workouts.some((w) => ymd(w.start) === ymd(now) && w.entries.some((e) => workSets(e).length));
+
+    let title, detail, button = '';
+    if (away) {
+        title = 'Time off';
+        detail = 'Nothing planned until you are back.';
+    } else if (routine) {
+        title = routine.name;
+        detail = trained ? '✓ You’ve trained today. Nice work.' : routine.ids.map(exName).join(' · ');
+        if (!trained) button = `<button class="btn btn-primary btn-block" data-action="start-plan">Start ${esc(routine.name)}</button>`;
+    } else {
+        title = 'Rest day';
+        const ahead = [1, 2, 3, 4, 5, 6, 7].find((n) => planRoutine(state.plan[(today + n) % 7]));
+        detail = `Next: ${planRoutine(state.plan[(today + ahead) % 7]).name}, ${ahead === 1 ? 'tomorrow' : 'on ' + WEEKDAYS[(today + ahead) % 7]}.`;
+    }
+    return `<div class="card plan">
+        <div class="level-top"><span class="muted small">Today · ${WEEKDAYS[today]}</span><button class="link plan-edit" data-action="edit-plan">Edit plan</button></div>
+        <strong class="plan-title">${esc(title)}</strong>
+        <p class="muted small">${esc(detail)}</p>
+        ${button}
+    </div>`;
+}
+
+function openPlan() {
+    const L = openLayer({ title: 'Weekly plan', tall: true });
+    const group = (label, items, ref) => (items.length
+        ? `<optgroup label="${label}">${items.map(([value, name]) => `<option value="${value}" ${value === ref ? 'selected' : ''}>${esc(name)}</option>`).join('')}</optgroup>`
+        : '');
+    L.body.classList.add('stack');
+    L.body.innerHTML = '<p class="muted small">Pick a routine for each day you want to train. The start screen then shows what’s on today.</p>' +
+        WEEKDAYS.map((day, i) => `<label class="plan-row"><span>${day}</span><select class="select" data-day="${i}">
+            <option value="">Rest</option>
+            ${group('My routines', state.routines.map((r) => ['r:' + r.id, r.name]), state.plan[i])}
+            ${group('Starter routines', STARTER_ROUTINES.map((r, n) => ['s:' + n, r.name]), state.plan[i])}
+        </select></label>`).join('');
+    L.body.addEventListener('change', (e) => {
+        const day = e.target.dataset.day;
+        if (day === undefined) return;
+        state.plan[+day] = e.target.value || null;
+        save();
+        renderView();
+    });
+}
+
+/* ---------- Records ---------- */
+/** The best ever for every exercise that has been logged, warm-ups left out. */
+function allRecords() {
+    const out = new Map();
+    const workouts = [...state.workouts].sort((a, b) => a.start - b.start); // finished ones, like the charts
+    for (const w of workouts) {
+        for (const e of w.entries) {
+            const sets = workSets(e);
+            const ex = exById(e.ex);
+            if (!sets.length || !ex) continue;
+            const assisted = isAssisted(ex);
+            let rec = out.get(e.ex);
+            if (!rec) out.set(e.ex, (rec = { ex, assisted, first: w.start, weight: null, reps: 0, repsAt: w.start, e1rm: 0, at: w.start }));
+            for (const s of sets) {
+                const kg = s.w || 0;
+                const better = rec.weight === null || (assisted ? kg < rec.weight : kg > rec.weight);
+                if (better || (kg === rec.weight && s.r > rec.weightReps)) {
+                    rec.weight = kg;
+                    rec.weightReps = s.r;
+                    rec.at = w.start;
+                }
+                if (s.r > rec.reps) { rec.reps = s.r; rec.repsAt = w.start; }
+                if (!assisted) rec.e1rm = Math.max(rec.e1rm, e1rmOf(s));
+            }
+        }
+    }
+    return [...out.values()];
+}
+
+function viewRecords() {
+    const records = allRecords();
+    if (!records.length) return '<div class="card center muted pad">No records yet.<br>Finish a workout and your bests show up here.</div>';
+    const heaviest = records.filter((r) => !r.assisted && r.weight > 0).sort((a, b) => b.weight - a.weight)[0];
+    const regions = [...Object.keys(REGIONS)].map((region) => [region, records.filter((r) => regionOf(r.ex.group) === region).sort((a, b) => a.ex.name.localeCompare(b.ex.name))]);
+
+    const row = (r) => {
+        const bodyweight = !r.assisted && !r.weight;
+        const best = bodyweight ? `${r.reps} reps` : `${fmtW(r.weight)} ${unit()} × ${r.weightReps}`;
+        const when = bodyweight ? r.repsAt : r.at;
+        const extra = r.assisted ? 'Least assistance' : bodyweight ? 'Most reps in a set' : `Est. 1RM ${round2(Math.round(toDisp(r.e1rm) * 10) / 10)} ${unit()}`;
+        const fresh = when > r.first && Date.now() - when < 14 * 864e5;
+        return `<button class="rec" data-action="open-record" data-id="${r.ex.id}">
+            <span class="rec-main"><span class="rec-name">${esc(r.ex.name)}${fresh ? '<span class="badge">New</span>' : ''}</span><span class="muted small">${extra} · ${esc(fmtDay(when))}</span></span>
+            <span class="rec-val">${best}</span>
+        </button>`;
+    };
+
+    return `
+        <div class="tiles two">
+            <div class="tile"><b>${records.length}</b><span>Exercises with a record</span></div>
+            <div class="tile"><b>${heaviest ? fmtW(heaviest.weight) + ' ' + unit() : '—'}</b><span>${heaviest ? 'Heaviest: ' + esc(heaviest.ex.name) : 'No weights yet'}</span></div>
+        </div>
+        ${regions.filter(([, list]) => list.length).map(([region, list]) => `<div class="card"><h3>${region}</h3>${list.map(row).join('')}</div>`).join('')}`;
+}
+
 /* ---------- Actions added by these features ---------- */
 const featureActions = {
     'add-timeoff'() { openTimeOff(); },
@@ -670,6 +836,19 @@ const featureActions = {
     },
     'set-accent'(el) { state.settings.accent = el.dataset.value; save(); applyTheme(); renderAll(); },
     'set-goal'(el) { state.settings.weeklyGoal = +el.dataset.value; save(); renderAll(); checkAdvancements(); },
+    'adv-cat'(el) { ui.awardCat = el.dataset.value; renderView(); },
+    'adv-family'(el) { openFamily(el.dataset.key); },
+    'edit-plan'() { openPlan(); },
+    'start-plan'() {
+        const r = planRoutine(state.plan[planDay(Date.now())]);
+        if (r) askToStart({ name: r.name, entries: r.ids.map((ex) => ({ ex })) }, `Start ${r.name}?`);
+    },
+    'open-record'(el) {
+        ui.progress.ex = el.dataset.id;
+        ui.progress.view = 'lifts';
+        renderView();
+        $('#view').scrollTop = 0;
+    },
     'set-reps'(el) { state.settings.repTarget = +el.dataset.value; save(); renderAll(); },
     'history-more'() { ui.historyCount += 30; renderView(); },
     async 'install-app'() {

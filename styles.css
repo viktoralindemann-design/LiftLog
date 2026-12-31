@@ -586,3 +586,39 @@ button, .switch-row, .set-head, .summary { -webkit-user-select: none; user-selec
 .em-past { margin-bottom: 12px; }
 .em-past .sess > span:last-child { text-align: right; }
 
+
+/* ---------- Advancement ladders ---------- */
+.adv.platinum { border-color: #5fd6c0; background: linear-gradient(135deg, rgba(95, 214, 192, .14), var(--surface) 60%); }
+.adv.diamond { border-color: #6fb8ff; background: linear-gradient(135deg, rgba(111, 184, 255, .2), var(--surface) 65%); }
+.fam { width: 100%; text-align: left; color: inherit; }
+.fam-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.pips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.pips i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--muted); opacity: .5; }
+.pips i[class]:not([class=""]) { border-color: transparent; opacity: 1; background: var(--medal); }
+.bronze { --medal: #b0764a; }
+.silver { --medal: #aeb8c6; }
+.gold { --medal: #e8b923; }
+.platinum { --medal: #5fd6c0; }
+.diamond { --medal: #6fb8ff; }
+.medals { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding-left: 6px; padding-right: 6px; text-align: center; }
+.medal { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.medal b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--medal); font-size: 14px; font-variant-numeric: tabular-nums; }
+.medal small { font-size: 10px; color: var(--muted); }
+.layer-body .adv { flex: none; }
+
+/* ---------- Weekly plan ---------- */
+.plan { display: flex; flex-direction: column; gap: 4px; }
+.plan .level-top { align-items: center; margin-bottom: 0; }
+.plan-edit { width: auto; min-height: 0; padding: 2px 0; font-size: 13px; }
+.plan-title { font-size: 22px; font-weight: 800; }
+.plan p { margin: 0 0 6px; }
+.wd.planned:not(.on) { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+.plan-row { display: grid; grid-template-columns: 100px 1fr; align-items: center; gap: 10px; font-weight: 600; }
+.plan-row .select { min-width: 0; }
+
+/* ---------- Records ---------- */
+.rec { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 10px 0; background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; color: inherit; }
+.rec:last-child { border-bottom: 0; padding-bottom: 0; }
+.rec-main { display: flex; flex-direction: column; min-width: 0; }
+.rec-name { font-weight: 650; }
+.rec-val { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }

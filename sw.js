@@ -1,6 +1,6 @@
 // Network-first service worker: uses the latest files when the connection is good, and the
 // cached copy when it is slow or gone, so the app still opens quickly in a gym with bad signal.
-const CACHE = 'liftlog-v13';
+const CACHE = 'liftlog-v17';
 const ASSETS = ['./', 'index.html', 'styles.css', 'themes.css', 'exercises.js', 'themes.js', 'advancements.js', 'features.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const PATIENCE = 2500; // ms to wait for the network before using the cache
 

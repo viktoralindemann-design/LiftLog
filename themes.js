@@ -20,6 +20,27 @@ const THEMES = {
         pop: '+5 XP',
         sound: { wave: 'triangle', notes: [[0, 392], [0.14, 392], [0.28, 587], [0.46, 784]] },
     },
+    forge: {
+        name: 'Forge', icon: '⚒️', accent: ['#ff7a1a', '#1c0a00'],
+        colors: ['#100d0c', '#242120', '#312d2a', '#58514c', '#ada49c', '#f3ede6'],
+        particles: 22, confetti: ['#ff7a1a', '#ffc14d', '#ff3b1f', '#fff3d6'],
+        effect: 'sparks', // a shower of sparks instead of a text pop-up
+        sound: { wave: 'triangle', notes: [[0, 1047], [0, 1568], [0.22, 1047], [0.22, 1568]] }, // two hammer strikes
+    },
+    deepsea: {
+        name: 'Deep Sea', icon: '🐙', accent: ['#3ee6d0', '#022420'],
+        colors: ['#02111c', '#0a2334', '#10324b', '#23597a', '#93b7c8', '#e6f8fd'],
+        particles: 20, confetti: ['#3ee6d0', '#8fd8ff', '#c7a8ff', '#e6f8fd'],
+        effect: 'bubbles',
+        sound: { wave: 'sine', notes: [[0, 784], [0.3, 1175]] }, // sonar ping
+    },
+    dojo: {
+        name: 'Dojo', icon: '⛩️', accent: ['#e8503a', '#fff7ea'],
+        colors: ['#0e0a0b', '#1b1314', '#281c1d', '#5c3d37', '#b9a89d', '#f6eddc'],
+        particles: 18, confetti: ['#e8503a', '#f6eddc', '#d9a441', '#f4a3b4'],
+        effect: 'slash',
+        sound: { wave: 'triangle', notes: [[0, 196], [0.17, 196], [0.36, 294]] }, // drum beats
+    },
 };
 
 const currentTheme = () => (Object.hasOwn(THEMES, state.settings.accent) ? THEMES[state.settings.accent] : null);
@@ -43,7 +64,7 @@ function applyTheme() {
     syncEffects(theme && theme.particles ? state.settings.accent : null);
 }
 
-/* Falling snow (hidden by CSS if the phone asks for reduced motion) */
+/* Falling snow or rising embers (hidden by CSS if the phone asks for reduced motion) */
 function syncEffects(key) {
     const old = document.getElementById('fx');
     if (old && old.dataset.for === key) return;
@@ -66,6 +87,7 @@ function syncEffects(key) {
 /** The little celebration that jumps off the button when a set is finished. */
 function themePop(rect) {
     const theme = currentTheme();
+    if (theme && theme.effect) themeBurst(rect, theme.effect);
     if (!theme || !theme.pop) return;
     const el = document.createElement('div');
     el.className = 'pop';
@@ -75,6 +97,34 @@ function themePop(rect) {
     el.style.top = rect.top + 'px';
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 1100);
+}
+
+/* What flies off a finished set: forge sparks, sea bubbles or a sword slash */
+function themeBurst(rect, kind) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = document.createElement('div');
+    box.className = 'burst ' + kind;
+    box.setAttribute('aria-hidden', 'true');
+    box.style.left = (kind === 'slash' ? 0 : rect.left + rect.width / 2) + 'px';
+    box.style.top = rect.top + rect.height / 2 + 'px';
+    const count = { sparks: 26, bubbles: 16, slash: 1 }[kind];
+    for (let i = 0; i < count; i++) {
+        const bit = document.createElement('i');
+        const time = `animation-duration:${(0.45 + Math.random() * 0.4).toFixed(2)}s`;
+        if (kind === 'sparks') {
+            const angle = Math.random() * Math.PI * 2;
+            const reach = 35 + Math.random() * 85;
+            // --dx/--dy where it lands (gravity pulls down), --a the direction of its tail
+            const dx = Math.cos(angle) * reach;
+            const dy = Math.sin(angle) * reach + 30;
+            bit.style.cssText = `--dx:${dx.toFixed(0)}px;--dy:${dy.toFixed(0)}px;--a:${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0)}deg;${time}`;
+        } else if (kind === 'bubbles') {
+            bit.style.cssText = `--dx:${Math.round(Math.random() * 120 - 75)}px;--dy:${Math.round(-40 - Math.random() * 130)}px;--s:${Math.random().toFixed(2)};${time}`;
+        }
+        box.appendChild(bit);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 1000);
 }
 
 /* The theme buttons that sit with the colour swatches in Settings */

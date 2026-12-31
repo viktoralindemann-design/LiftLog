@@ -6,7 +6,7 @@
    ===================================================================== */
 
 /* ---------- Constants ---------- */
-const APP_VERSION = '2.7';
+const APP_VERSION = '3.1';
 const STORAGE_KEY = 'liftlog.v1';
 const UNREADABLE_KEY = STORAGE_KEY + '.unreadable';
 const KG_PER_LB = 0.45359237;
@@ -69,6 +69,7 @@ function defaultState() {
         active: null,
         timer: { startedAt: null, alerted: false },
         routines: [],
+        plan: Array(7).fill(null), // Monday first: what to train each day
         bodyweight: [],
         breaks: [], // time off: vacation, sick …
         seen: {}, // advancement id -> when it was announced (0 = earned before the upgrade)
@@ -94,6 +95,7 @@ function sanitize(s) {
     s.workouts = list(s.workouts).filter(isWorkout).map(workout);
     s.active = isWorkout(s.active) ? workout(s.active) : null;
     s.routines = list(s.routines).map((r) => ({ ...r, id: id(r.id), name: String(r.name || 'Routine'), ex: Array.isArray(r.ex) ? r.ex.map(id) : [] }));
+    s.plan = Array.from({ length: 7 }, (_, i) => (Array.isArray(s.plan) && /^[rs]:[\w-]+$/.test(s.plan[i]) ? s.plan[i] : null));
     s.bodyweight = list(s.bodyweight).map((p) => ({ t: +p.t, kg: +p.kg })).filter((p) => p.t > 0 && p.kg > 0);
     s.breaks = list(s.breaks).filter((b) => isDay(b.from) && isDay(b.to)).map((b) => ({ ...b, id: id(b.id), note: String(b.note || '') }));
     if (s.timer && s.timer.ex) s.timer.ex = id(s.timer.ex);
@@ -409,6 +411,7 @@ function startScreen() {
     const last = hist[0];
     return `<div class="stack">
         ${weekCard()}
+        ${planCard()}
         <button class="btn btn-primary btn-block btn-lg btn-start" data-action="start-workout">${ICON.dumbbell} Start empty workout</button>
         ${last ? `<button class="btn btn-block" data-action="repeat-workout" data-id="${last.id}">Repeat last workout · ${esc(fmtDay(last.start))}</button>` : ''}
         ${backupNudge()}
@@ -635,8 +638,9 @@ let chartModel = null;
 const segmented = (action, items, cur) => `<div class="seg" role="group">${items.map(([v, l]) => `<button data-action="${action}" data-value="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div>`;
 
 function viewProgress() {
-    const switcher = segmented('prog-view', [['lifts', 'Lifts'], ['overview', 'Overview']], ui.progress.view);
-    const body = ui.progress.view === 'overview' ? viewOverview() : viewLifts();
+    const switcher = segmented('prog-view', [['lifts', 'Lifts'], ['records', 'Records'], ['overview', 'Overview']], ui.progress.view);
+    const views = { lifts: viewLifts, records: viewRecords, overview: viewOverview };
+    const body = views[ui.progress.view]();
     return `<div class="stack">${switcher}${body}</div>`;
 }
 
@@ -1508,9 +1512,11 @@ if (state.timer.startedAt && Date.now() - state.timer.startedAt > 3600 * 1000) s
 Object.assign(actions, featureActions);
 if (catalogUpdated) save();
 applyTheme();
-if (upgraded) {
+if (!loadFailed && (upgraded || state.advs !== ADVANCEMENTS_VERSION)) {
     const earned = checkAdvancements({ quiet: true }).length;
-    if (earned) setTimeout(() => toast(`LiftLog upgraded! You’ve already earned ${earned} advancement${earned === 1 ? '' : 's'} 🎉`), 400);
+    state.advs = ADVANCEMENTS_VERSION;
+    save();
+    if (earned) setTimeout(() => toast(upgraded ? `LiftLog upgraded! You’ve already earned ${earned} advancement${earned === 1 ? '' : 's'} 🎉` : `New advancements: you’ve already earned ${earned} of them 🎉`), 400);
 }
 renderAll();
 if (loadFailed) toast('Your saved log couldn’t be read. A copy was kept: see Settings.');
