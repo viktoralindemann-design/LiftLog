@@ -41,6 +41,20 @@ const THEMES = {
         effect: 'slash',
         sound: { wave: 'triangle', notes: [[0, 196], [0.17, 196], [0.36, 294]] }, // drum beats
     },
+    jungle: {
+        name: 'Jungle', icon: '🗿', accent: ['#ffb93b', '#251600'],
+        colors: ['#08130b', '#27322a', '#344036', '#5a6d55', '#b0bfa4', '#f0f4dc'],
+        particles: 24, confetti: ['#ffb93b', '#7ac74f', '#3f8f3a', '#f0f4dc'],
+        effect: 'leaves',
+        sound: { wave: 'sine', notes: [[0, 523], [0.11, 659], [0.22, 784]] }, // wooden chimes
+    },
+    arctic: {
+        name: 'Arctic', icon: '🏔️', accent: ['#cdeeff', '#07294a'],
+        colors: ['#061228', '#132b47', '#1d3c5e', '#47719a', '#b4cde4', '#f2f9ff'],
+        particles: 30, confetti: ['#ffffff', '#9fe0ff', '#6dffb0', '#b79cff'],
+        effect: 'shards',
+        sound: { wave: 'sine', notes: [[0, 1319], [0.18, 1760], [0.36, 2093]] }, // crystal chime
+    },
 };
 
 const currentTheme = () => (Object.hasOwn(THEMES, state.settings.accent) ? THEMES[state.settings.accent] : null);
@@ -99,7 +113,7 @@ function themePop(rect) {
     setTimeout(() => el.remove(), 1100);
 }
 
-/* What flies off a finished set: forge sparks, sea bubbles or a sword slash */
+/* What flies off a finished set: sparks, bubbles, a slash, leaves or ice shards */
 function themeBurst(rect, kind) {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = document.createElement('div');
@@ -107,7 +121,7 @@ function themeBurst(rect, kind) {
     box.setAttribute('aria-hidden', 'true');
     box.style.left = (kind === 'slash' ? 0 : rect.left + rect.width / 2) + 'px';
     box.style.top = rect.top + rect.height / 2 + 'px';
-    const count = { sparks: 26, bubbles: 16, slash: 1 }[kind];
+    const count = { sparks: 26, bubbles: 16, slash: 1, leaves: 18, shards: 18 }[kind];
     for (let i = 0; i < count; i++) {
         const bit = document.createElement('i');
         const time = `animation-duration:${(0.45 + Math.random() * 0.4).toFixed(2)}s`;
@@ -120,6 +134,10 @@ function themeBurst(rect, kind) {
             bit.style.cssText = `--dx:${dx.toFixed(0)}px;--dy:${dy.toFixed(0)}px;--a:${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0)}deg;${time}`;
         } else if (kind === 'bubbles') {
             bit.style.cssText = `--dx:${Math.round(Math.random() * 120 - 75)}px;--dy:${Math.round(-40 - Math.random() * 130)}px;--s:${Math.random().toFixed(2)};${time}`;
+        } else if (kind === 'leaves') {
+            bit.style.cssText = `--dx:${Math.round(Math.random() * 190 - 130)}px;--up:${Math.round(20 + Math.random() * 80)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;animation-duration:${(0.7 + Math.random() * 0.35).toFixed(2)}s`;
+        } else if (kind === 'shards') {
+            bit.style.cssText = `--dx:${Math.round(Math.random() * 190 - 130)}px;--dy:${Math.round(Math.random() * 180 - 110)}px;--r:${Math.round(Math.random() * 600 - 300)}deg;--s:${Math.random().toFixed(2)};${time}`;
         }
         box.appendChild(bit);
     }

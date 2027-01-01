@@ -6,7 +6,7 @@
    ===================================================================== */
 
 /* ---------- Constants ---------- */
-const APP_VERSION = '3.1';
+const APP_VERSION = '3.5';
 const STORAGE_KEY = 'liftlog.v1';
 const UNREADABLE_KEY = STORAGE_KEY + '.unreadable';
 const KG_PER_LB = 0.45359237;
@@ -239,7 +239,7 @@ let toastTimer = 0;
 function toast(msg, actionLabel, onAction) {
     const el = $('#toast');
     el.textContent = msg;
-    el.classList.remove('has-action');
+    el.classList.remove('has-action', 'pr');
     if (actionLabel) {
         const b = document.createElement('button');
         b.textContent = actionLabel;
@@ -454,8 +454,9 @@ function entryCard(w, e, active) {
         const act = active
             ? `<button class="check ${s.done ? 'on' : ''}" data-action="toggle-set" aria-pressed="${s.done}" aria-label="Mark set ${i + 1} done">${ICON.check}</button>`
             : `<button class="check del" data-action="remove-set" aria-label="Delete set ${i + 1}">${ICON.x}</button>`;
-        return `<div class="set-row ${active && s.done ? 'done' : ''} ${s.warm ? 'warm' : ''}" data-si="${i}">
-            <button class="set-n" data-action="toggle-warm" aria-label="Set ${i + 1}: ${s.warm ? 'warm-up' : 'working set'}. Tap to change">${label}${s.pr ? '<i>🏆</i>' : ''}</button>
+        return `<div class="set-row ${active && s.done ? 'done' : ''} ${s.warm ? 'warm' : ''} ${s.pr ? 'pr' : ''}" data-si="${i}">
+            ${s.pr ? '<span class="pr-tag">🏆 New record</span>' : ''}
+            <button class="set-n" data-action="toggle-warm" aria-label="Set ${i + 1}: ${s.warm ? 'warm-up' : 'working set'}. Tap to change">${label}</button>
             <input class="num" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-field="w" value="${s.w == null ? '' : fmtW(s.w)}" placeholder="${wPh}" aria-label="Weight in ${unit()}, set ${i + 1}">
             <input class="num" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" data-field="r" value="${s.r == null ? '' : s.r}" placeholder="${rPh}" aria-label="Reps, set ${i + 1}">
             ${act}
@@ -479,11 +480,13 @@ function entryCard(w, e, active) {
 function histCard(w, badge) {
     const mins = workoutMinutes(w);
     const names = w.entries.map((e) => exName(e.ex)).join(' · ');
-    return `<button class="card hist" data-action="open-workout" data-id="${w.id}">
+    const prs = w.entries.reduce((n, e) => n + e.sets.filter((s) => s.pr).length, 0);
+    return `<button class="card hist ${prs ? 'has-pr' : ''}" data-action="open-workout" data-id="${w.id}">
         <div class="hist-top"><strong>${esc(fmtDay(w.start, true))}${badge ? `<span class="badge">${badge}</span>` : ''}</strong><span class="hist-len">${mins ? '⏱ ' + fmtMins(mins) : ''}</span></div>
         <div class="hist-ex">${w.name ? `<b>${esc(w.name)}</b> · ` : ''}${esc(names) || 'Empty workout'}</div>
         ${w.note ? `<div class="hist-note">“${esc(w.note)}”</div>` : ''}
-        <div class="hist-meta">${w.entries.length} exercise${w.entries.length === 1 ? '' : 's'} · ${workoutSets(w)} set${workoutSets(w) === 1 ? '' : 's'} · ${fmtVol(workoutVolume(w))}${w.entries.some((e) => e.sets.some((s) => s.pr)) ? ' · 🏆' : ''}</div>
+        <div class="hist-meta">${w.entries.length} exercise${w.entries.length === 1 ? '' : 's'} · ${workoutSets(w)} set${workoutSets(w) === 1 ? '' : 's'} · ${fmtVol(workoutVolume(w))}</div>
+        ${prs ? `<span class="badge pr-badge">🏆 ${prs} new record${prs === 1 ? '' : 's'}</span>` : ''}
     </button>`;
 }
 
@@ -695,7 +698,7 @@ function viewLifts() {
         <div class="card chart-wrap">${chart}</div>
         ${segmented('prog-range', Object.keys(RANGES).map((k) => [k, k]), p.range)}
         <div class="card"><h3>Sessions</h3>${[...sess].reverse().map((s) => `<div class="sess">
-            <div><strong>${esc(fmtDay(s.t, true))}</strong>${prFlags.get(s.t) ? '<span class="badge">PR</span>' : ''}<div class="muted small">${esc(summarizeSets(s.sets))}</div></div>
+            <div><strong>${esc(fmtDay(s.t, true))}</strong>${prFlags.get(s.t) ? '<span class="badge pr-badge">PR</span>' : ''}<div class="muted small">${esc(summarizeSets(s.sets))}</div></div>
             <div class="sess-val">${esc(M.fmt(M.get(s)))}</div></div>`).join('')}</div>`;
 }
 
@@ -1292,6 +1295,7 @@ const actions = {
                 if (isPersonalRecord(c.w, c.entry, s)) {
                     s.pr = true;
                     toast(`🏆 New personal record: ${exName(c.entry.ex)}!`);
+                    $('#toast').classList.add('pr');
                     confetti(45);
                     if (state.settings.vibrate && navigator.vibrate) navigator.vibrate([60, 60, 60]);
                 }

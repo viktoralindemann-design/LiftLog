@@ -451,9 +451,9 @@ function showSummary(w, fresh) {
             <div class="tile"><b>${mins} min</b><span>Duration</span></div>
             <div class="tile"><b>${workoutSets(w)}</b><span>Working sets</span></div>
             <div class="tile"><b>${fmtVol(workoutVolume(w))}</b><span>Volume</span></div>
-            <div class="tile"><b>${prs.length}</b><span>Personal records</span></div>
+            <div class="tile ${prs.length ? 'pr-card' : ''}"><b>${prs.length}</b><span>Personal records</span></div>
         </div>
-        ${prs.length ? `<div class="card"><h3>New records</h3>${prs.map((p) => `<div class="sess"><span>🏆 ${esc(p)}</span></div>`).join('')}</div>` : ''}
+        ${prs.length ? `<div class="card pr-card"><h3>New records</h3>${prs.map((p) => `<div class="sess"><span>🏆 ${esc(p)}</span></div>`).join('')}</div>` : ''}
         ${fresh.length ? `<div class="card"><h3>Advancements made</h3>${[...fresh].sort((a, b) => TIERS[b.tier] - TIERS[a.tier]).slice(0, 6).map((a) => `<div class="sess"><span>${a.icon} <strong>${esc(a.name)}</strong><div class="muted small">${esc(advDesc(a))}</div></span></div>`).join('')}${fresh.length > 6 ? `<p class="muted small center">…and ${fresh.length - 6} more in Awards</p>` : ''}</div>` : ''}
         ${levelCard(res, false)}
         <button class="btn btn-block" data-do="routine">📋 Save as routine</button>

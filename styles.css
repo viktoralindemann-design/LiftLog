@@ -622,3 +622,18 @@ button, .switch-row, .set-head, .summary { -webkit-user-select: none; user-selec
 .rec-main { display: flex; flex-direction: column; min-width: 0; }
 .rec-name { font-weight: 650; }
 .rec-val { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- New records: solid gold, whatever the colour or theme ----------
+   The ids give these more weight than the theme rules in themes.css. */
+:is(#view, .layer) .set-row.pr { position: relative; overflow: hidden; margin: 4px 0 12px; padding: 5px 4px; border-radius: 12px; background: linear-gradient(110deg, #ff9d00, #ffd54a 45%, #fff0a8 50%, #ffd54a 55%, #ff9d00) 0 0 / 250% 100%; box-shadow: 0 0 0 2px #fff3bd, 0 0 18px 3px rgba(255, 190, 30, .75); animation: pr-shine 2.6s linear infinite; }
+@keyframes pr-shine { from { background-position: 100% 0; } to { background-position: -66% 0; } }
+.pr-tag { grid-column: 1 / -1; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; text-align: center; color: #3a2200; }
+:is(#view, .layer) .set-row.pr .set-n { color: #3a2200; }
+:is(#view, .layer) .set-row.pr .num { background: #fffbe8; border: 2px solid #8a5a00; color: #2b1a00; font-weight: 900; }
+:is(#view, .layer) .set-row.pr .check.on { background: #3a2200; border: 2px solid #fff3bd; color: #ffd54a; }
+:is(#view, .layer) .pr-badge { background: linear-gradient(#ffe27a, #ffb300); color: #3a2200; }
+.hist .pr-badge { align-self: flex-start; margin: 6px 0 0; padding: 3px 10px; font-size: 12px; }
+:is(#view, .layer) :is(.has-pr, .pr-card) { outline: 2px solid #ffc93c; outline-offset: -2px; box-shadow: 0 0 14px rgba(255, 190, 30, .5); }
+:is(#view, .layer) .pr-card :is(h3, b) { color: #ffc93c; }
+#toast.pr { background: linear-gradient(#ffe27a, #ffb300); color: #3a2200; border: 2px solid #fff3bd; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { :is(#view, .layer) .set-row.pr { animation: none; } }

@@ -210,6 +210,126 @@
 
 @media (prefers-reduced-motion: reduce) { [data-theme="deepsea"] .btn-start, [data-theme="dojo"] .check.on { animation: none; } }
 
+/* =====================================================================
+   Jungle: mossy stone blocks, torchlight and fireflies
+   ===================================================================== */
+[data-theme="jungle"] body { font-family: "Trebuchet MS", "Avenir Next", "Segoe UI", sans-serif; }
+[data-theme="jungle"] #app {
+    background:
+        radial-gradient(ellipse 45% 9% at 8% 0, #2f6b2c 60%, transparent 62%), radial-gradient(ellipse 38% 13% at 38% -2%, #1f4d22 60%, transparent 62%),
+        radial-gradient(ellipse 42% 8% at 70% 0, #2a5e27 60%, transparent 62%), radial-gradient(ellipse 34% 14% at 100% -1%, #1b451f 60%, transparent 62%),
+        radial-gradient(circle at 0 55%, rgba(255, 160, 40, .22), transparent 45%), radial-gradient(circle at 100% 80%, rgba(255, 140, 30, .18), transparent 45%),
+        linear-gradient(#102414, #08130b 50%, #040a06);
+}
+/* carved stone with moss creeping over the top */
+[data-theme="jungle"] :is(.card, .tile, .routine, .adv) {
+    border: 1px solid #10170f; border-radius: 14px 22px 12px 20px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, .1), inset 0 -4px 0 rgba(0, 0, 0, .35), 0 6px 0 #0a100a, 0 10px 18px rgba(0, 0, 0, .5);
+    background:
+        radial-gradient(ellipse 34px 9px at 12% 0, #6fae43 55%, transparent 70%), radial-gradient(ellipse 22px 7px at 26% 0, #4e8a30 55%, transparent 70%),
+        radial-gradient(ellipse 44px 8px at 86% 0, #5b9a37 55%, transparent 70%),
+        radial-gradient(circle at 20% 30%, rgba(255, 255, 255, .05) 0 2px, transparent 3px) 0 0 / 37px 29px, radial-gradient(circle at 70% 60%, rgba(0, 0, 0, .25) 0 2px, transparent 3px) 0 0 / 31px 41px,
+        linear-gradient(165deg, #354138, #1f2922);
+}
+[data-theme="jungle"] .adv.on { border-color: var(--medal); }
+[data-theme="jungle"] :is(.btn, .chip, .tb-btn, .menu-item, .pick-row, .icon-btn) { border: 1px solid #10170f; border-radius: 10px 16px 9px 14px; background: linear-gradient(#4a5a48, #2c372c); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 4px 0 #0a100a; }
+[data-theme="jungle"] :is(.btn, .chip, .tb-btn, .icon-btn):active { transform: translateY(4px); box-shadow: none; }
+/* torch-lit buttons */
+[data-theme="jungle"] :is(.btn-primary, .chip.on, .tb-btn.main) { background: linear-gradient(#ffe29a, #ffb93b 50%, #c9750f); color: #251600; font-weight: 800; border: 1px solid #ffe6ad; box-shadow: inset 0 -3px 0 rgba(100, 50, 0, .35), 0 4px 0 #4a2a04, 0 0 20px rgba(255, 165, 50, .45); }
+[data-theme="jungle"] .pick-row.sel { border-color: var(--accent); background: linear-gradient(#54502a, #35321a); }
+[data-theme="jungle"] .btn-danger { background: transparent; box-shadow: none; }
+[data-theme="jungle"] .btn-start { min-height: 66px; font-size: 20px; animation: torch 3s ease-in-out infinite; }
+@keyframes torch { 20% { filter: brightness(1.08); } 45% { filter: brightness(.96); } 70% { filter: brightness(1.14); } }
+[data-theme="jungle"] :is(h1, h2, h3, .section-title) { font-family: "Copperplate", "Copperplate Gothic Bold", "Trajan Pro", Georgia, serif; letter-spacing: .06em; }
+[data-theme="jungle"] #topbar h1 { font-size: 29px; color: #ffd47a; text-shadow: 0 2px 0 #5a3400, 0 4px 0 #000, 0 0 18px rgba(255, 170, 50, .6); }
+[data-theme="jungle"] :is(.card h3, .section-title) { color: #c4e39a; }
+[data-theme="jungle"] .entry-head h3 { color: var(--text); }
+[data-theme="jungle"] .section-title::before { content: "❦ "; color: #7ac74f; }
+[data-theme="jungle"] :is(.num, .field input, .field select, .search, .select, .field textarea) { border: 1px solid #10170f; border-radius: 8px 12px 7px 11px; background: #101a12; box-shadow: inset 0 3px 8px rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 255, 255, .1); }
+/* finished sets get a jade gem */
+[data-theme="jungle"] .set-row.done { background: linear-gradient(90deg, rgba(122, 199, 79, .4), rgba(122, 199, 79, .08)); }
+[data-theme="jungle"] .set-row.done .num { border-color: #7ac74f; }
+[data-theme="jungle"] .check { border-radius: 14px 6px; border: 2px solid #5a6d55; background: #101a12; }
+[data-theme="jungle"] .check.on { border: 2px solid #c9ffb0; background: linear-gradient(135deg, #d6ffc2, #55c15a 40%, #14703a); color: #05240f; box-shadow: 0 0 16px rgba(110, 230, 100, .7); }
+/* vines grow along the bars */
+[data-theme="jungle"] .bar { height: 12px; background: #101a12; border: 1px solid #5a6d55; }
+[data-theme="jungle"] .bar i { background: repeating-linear-gradient(60deg, #3f8f3a 0 8px, #7ac74f 8px 13px, #55a841 13px 18px); box-shadow: 0 0 8px rgba(122, 199, 79, .7); }
+[data-theme="jungle"] .level-badge { border-radius: 0; width: 64px; height: 64px; background: linear-gradient(150deg, #ffe29a, #ffb93b 45%, #9a5a08); clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+[data-theme="jungle"] #tabs { background: linear-gradient(#354138, #151d17); border-top: 4px solid #4e8a30; }
+[data-theme="jungle"] .tab.on { color: #ffd47a; background: radial-gradient(ellipse at 50% 35%, rgba(255, 170, 50, .35), transparent 68%); }
+[data-theme="jungle"] #timerbar { background: linear-gradient(#2c372c, #141c16); border-top: 1px solid #5a6d55; }
+[data-theme="jungle"] .tb-elapsed { color: #ffd47a; text-shadow: 0 0 12px rgba(255, 170, 50, .6); }
+[data-theme="jungle"] .layer { border: 2px solid #4e8a30; }
+
+#fx[data-for="jungle"] i { top: calc(8% + var(--s) * 82%); width: 4px; height: 4px; background: #eaff8f; box-shadow: 0 0 9px 3px rgba(190, 255, 80, .75); animation: firefly var(--t) ease-in-out infinite; }
+@keyframes firefly { 0%, 100% { transform: translate(0, 0); opacity: 0; } 20% { opacity: .95; } 35% { transform: translate(var(--d), -34px); opacity: .15; } 55% { opacity: .9; } 70% { transform: translate(calc(var(--d) * -.6), -10px); opacity: .2; } 85% { opacity: .8; } }
+
+/* =====================================================================
+   Arctic: northern lights, snowy peaks and blocks of ice
+   ===================================================================== */
+[data-theme="arctic"] body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+[data-theme="arctic"] #app {
+    background:
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 100' preserveAspectRatio='xMaxYMax slice'><path d='M60 100 L150 48 L240 100Z' fill='%23244a6e'/><path d='M150 48 L175 63 L162 61 L152 69 L141 60 L126 62Z' fill='%23eaf7ff'/><path d='M180 100 L284 34 L390 100Z' fill='%23356a92'/><path d='M284 34 L316 54 L300 52 L288 61 L272 50 L252 54Z' fill='%23ffffff'/><path d='M0 96 Q80 80 170 96 T360 92 V100 H0Z' fill='%231d4468'/></svg>") top center / 100% 80px no-repeat,
+        radial-gradient(ellipse 45% 24% at 30% 8%, rgba(109, 255, 176, .55), transparent 70%) 0 0 / 180% 100% no-repeat,
+        radial-gradient(ellipse 40% 30% at 70% 14%, rgba(90, 200, 255, .45), transparent 70%) 100% 0 / 180% 100% no-repeat,
+        radial-gradient(ellipse 55% 20% at 55% 26%, rgba(170, 120, 255, .4), transparent 70%) 0 0 / 180% 100% no-repeat,
+        linear-gradient(#050d22, #0a2140 45%, #061228);
+    animation: aurora 9s ease-in-out infinite alternate;
+}
+@keyframes aurora { to { background-position: 50% 0, 100% 0, 0 0, 100% 0, 0 0; } }
+/* ice blocks with snow settled on top */
+[data-theme="arctic"] :is(.card, .tile, .routine, .adv) {
+    border: 1px solid #8cc6e8; border-radius: 14px; box-shadow: inset 0 0 18px rgba(160, 225, 255, .16), 0 6px 0 #7fbbe0, 0 14px 20px rgba(0, 0, 0, .45);
+    background:
+        linear-gradient(#f4fbff, #f4fbff) top / 100% 5px no-repeat,
+        radial-gradient(circle at 13px -3px, #f4fbff 0 11px, transparent 12px) 0 0 / 43px 16px repeat-x,
+        radial-gradient(circle at 9px -2px, #f4fbff 0 8px, transparent 9px) 17px 0 / 29px 12px repeat-x,
+        linear-gradient(155deg, rgba(255, 255, 255, .13) 0 28%, transparent 28.5% 72%, rgba(255, 255, 255, .06) 72.5%),
+        linear-gradient(170deg, #285178, #143251 65%, #102a47);
+}
+[data-theme="arctic"] .adv.on { border-color: var(--medal); }
+[data-theme="arctic"] :is(.card, .adv, .tile) { padding-top: 20px; }
+[data-theme="arctic"] .routine { padding-top: 8px; }
+[data-theme="arctic"] :is(.btn, .chip, .tb-btn, .menu-item, .pick-row, .icon-btn) { border: 1px solid #8cc6e8; border-radius: 12px; background: linear-gradient(#3c709e, #22486f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 4px 0 #0b2038; }
+[data-theme="arctic"] :is(.btn, .chip, .tb-btn, .icon-btn):active { transform: translateY(4px); box-shadow: none; }
+[data-theme="arctic"] :is(.btn-primary, .chip.on, .tb-btn.main) { background: linear-gradient(#fff, #cdeeff 45%, #7cc4ee); color: #07294a; font-weight: 800; border: 1px solid #fff; box-shadow: inset 0 -3px 0 rgba(20, 90, 140, .25), 0 5px 0 #2f6d9c, 0 0 20px rgba(160, 225, 255, .55); }
+[data-theme="arctic"] .pick-row.sel { border-color: #fff; background: linear-gradient(#5a96c6, #336692); }
+[data-theme="arctic"] .btn-danger { background: transparent; box-shadow: none; }
+[data-theme="arctic"] .btn-start { min-height: 66px; font-size: 19px; }
+[data-theme="arctic"] #topbar h1 { font-size: 28px; color: #fff; text-shadow: 0 2px 0 #7fc4ee, 0 4px 0 #2f6d9c, 0 6px 10px rgba(0, 0, 0, .6); }
+[data-theme="arctic"] :is(.card h3, .section-title) { color: #a8ffd6; }
+[data-theme="arctic"] .entry-head h3, [data-theme="arctic"] .card.year h3 { color: var(--text); }
+[data-theme="arctic"] .section-title::before { content: "▲ "; color: #cdeeff; }
+[data-theme="arctic"] :is(.num, .field input, .field select, .search, .select, .field textarea) { border: 1px solid #5d94bd; border-radius: 10px; background: #081a30; box-shadow: inset 0 3px 8px rgba(0, 0, 0, .55); }
+/* finished sets light up like the aurora, the tick freezes into a crystal */
+[data-theme="arctic"] .set-row.done { background: linear-gradient(90deg, rgba(109, 255, 176, .4), rgba(90, 200, 255, .2), rgba(170, 120, 255, .34)); }
+[data-theme="arctic"] .set-row.done .num { border-color: #a8ffd6; }
+[data-theme="arctic"] .check { border: 0; border-radius: 0; background: rgba(160, 220, 255, .2); clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%); }
+[data-theme="arctic"] .check.on { background: linear-gradient(135deg, #fff 20%, #9fe0ff 50%, #4f9fe0); color: #07294a; }
+[data-theme="arctic"] .bar { height: 12px; background: #081a30; border: 1px solid #5d94bd; }
+[data-theme="arctic"] .bar i { background: linear-gradient(rgba(255, 255, 255, .55), transparent 55%), linear-gradient(90deg, #6dffb0, #5ac8ff, #b79cff); }
+[data-theme="arctic"] .level-badge { border-radius: 0; width: 66px; height: 62px; background: linear-gradient(135deg, #fff 20%, #9fe0ff 55%, #4f9fe0); color: #07294a; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+[data-theme="arctic"] #tabs { background: linear-gradient(#1c3f62, #07172c); border-top: 4px solid #eaf7ff; }
+[data-theme="arctic"] .tab.on { color: #a8ffd6; background: radial-gradient(ellipse at 50% 35%, rgba(109, 255, 176, .28), transparent 68%); }
+[data-theme="arctic"] #timerbar { background: linear-gradient(#16334f, #0a1c33); border-top: 1px solid #8cc6e8; }
+[data-theme="arctic"] .tb-elapsed { color: #cdeeff; text-shadow: 0 0 12px rgba(160, 225, 255, .7); }
+[data-theme="arctic"] .layer { border: 2px solid #8cc6e8; }
+
+#fx[data-for="arctic"] i { top: calc(var(--s) * 40%); width: 3px; height: 3px; box-shadow: 0 0 6px 1px #bfe6ff; animation: twinkle calc(var(--t) * .3) ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .1; scale: .6; } 50% { opacity: .95; scale: 1.2; } }
+
+/* a time-off card keeps its coloured stripe in every theme */
+[data-theme] .card.off-card { border-left: 5px solid var(--off); }
+
+/* what flies off a finished set */
+.leaves i { position: absolute; width: 13px; height: 8px; border-radius: 100% 0 100% 0; background: linear-gradient(135deg, #b8ee7a, #3f8f3a); animation: leaf ease-out forwards; }
+.leaves i:nth-child(3n) { background: linear-gradient(135deg, #ffe29a, #c9750f); }
+@keyframes leaf { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 45% { transform: translate(calc(var(--dx) * .7), calc(var(--up) * -1)) rotate(calc(var(--r) * .5)); opacity: 1; } 100% { transform: translate(var(--dx), 55px) rotate(var(--r)); opacity: 0; } }
+.shards i { position: absolute; width: calc(9px + var(--s) * 15px); height: calc(9px + var(--s) * 15px); background: linear-gradient(135deg, #fff, #9fe0ff 50%, #4f9fe0); clip-path: polygon(50% 0, 82% 100%, 18% 68%); animation: shard ease-out forwards; }
+@keyframes shard { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), calc(var(--dy) + 40px)) rotate(var(--r)); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) { [data-theme="jungle"] .btn-start, [data-theme="arctic"] #app { animation: none; } }
+
 /* small phones: wide theme fonts need a bit less room */
 @media (max-width: 360px) {
     [data-theme="quest"] .tb-row { gap: 8px; padding-left: 10px; padding-right: 10px; }
